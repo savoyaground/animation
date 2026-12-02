@@ -372,3 +372,27 @@
     display: none;
   }
 }
+
+/* ==================================================
+   Hero Image Fade (Hero Parallax background photo)
+   Fades the v2 hero photo in on load so it arrives with the
+   hero text (.fade-in) instead of popping in. Opacity only:
+   the parallax moves the image with transform, so this never
+   touches transform. Pure CSS, no JS dependency, so the photo
+   can't get stuck hidden if a script fails.
+   ================================================== */
+
+.v2-hero-parallax .v2-hero-img {
+  animation: v2-hero-img-in 1.2s cubic-bezier(0.22, 0.72, 0.23, 1) both;
+}
+
+@keyframes v2-hero-img-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-hero-parallax .v2-hero-img {
+    animation: none;
+  }
+}
