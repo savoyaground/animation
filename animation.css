@@ -222,7 +222,7 @@
   initial-value: 0deg;
 }
 
-/* Light sweep across the photo. Sits above the image, below the status card. */
+/* Light sweep across the photo, played once. Sits above the image, below the status card. */
 .hero-ai-glare {
   position: absolute;
   inset: 0;
@@ -241,10 +241,10 @@
   );
   background-size: 300% 100%;
   background-position: 120% 0;
-  animation: ai-glare-sweep 7s cubic-bezier(0.5, 0, 0.25, 1) 1.5s infinite;
+  animation: ai-glare-sweep 7s cubic-bezier(0.5, 0, 0.25, 1) 1.5s 1 both;
 }
 
-/* Glint through the highlighted last word of the headline. */
+/* Glint through the highlighted last word of the headline, played once with the sweep. */
 .v2-hero-parallax:has(.hero-ai-glare) .highlight-last-word {
   background-image:
     linear-gradient(100deg, transparent 40%, rgba(255, 243, 228, 0.95) 50%, transparent 60%),
@@ -253,7 +253,7 @@
   background-position: 100% 0, 0 0;
   -webkit-background-clip: text;
   background-clip: text;
-  animation: ai-glare-glint 7s cubic-bezier(0.5, 0, 0.25, 1) 2.1s infinite;
+  animation: ai-glare-glint 7s cubic-bezier(0.5, 0, 0.25, 1) 2.1s 1 both;
 }
 
 /* Status card: light running around the edge... */
