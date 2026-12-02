@@ -155,22 +155,50 @@ document.addEventListener('DOMContentLoaded', () => {
   // The stagger restarts for each .fade-section, so a section that enters
   // in the same batch as the one above it (e.g. the first section under the
   // hero on load) still reveals its items one by one instead of all at the cap.
+  // Within a section, items go in reading order: top to bottom, and left to
+  // right across a row, so a split section runs top left, then the right
+  // column, then down the left column.
+  // A .reveal-up inside a .fade-section but not in a .reveal-up-group joins
+  // the same sequence, so a split image takes its turn with the text.
   const FADE_STAGGER = 150;
   const FADE_MAX_DELAY = 600;
+  const ROW_TOLERANCE = 32; // px; covers the 24px fade-in start offset
+
+  const isSequencedReveal = (element) =>
+    element.classList.contains('reveal-up') &&
+    !element.closest('.reveal-up-group');
 
   const fadeElements = Array.from(
-    new Set(document.querySelectorAll('.fade-section .fade-in'))
+    new Set([
+      ...document.querySelectorAll('.fade-section .fade-in'),
+      ...Array.from(
+        document.querySelectorAll('.fade-section .reveal-up')
+      ).filter(isSequencedReveal)
+    ])
   );
 
   const revealFade = (element, delay) => {
     element.style.transitionDelay = `${delay}ms`;
     element.dataset.animationDelay = String(delay);
-    element.classList.add('fade-in-active');
+    if (element.classList.contains('fade-in')) {
+      element.classList.add('fade-in-active');
+    }
+    if (isSequencedReveal(element)) {
+      element.classList.add('reveal-up-active');
+    }
     startNestedCountersAfterDelay(element);
   };
 
   const byDocumentOrder = (a, b) =>
     a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+
+  const byReadingOrder = (a, b) => {
+    const ra = a.getBoundingClientRect();
+    const rb = b.getBoundingClientRect();
+    if (Math.abs(ra.top - rb.top) > ROW_TOLERANCE) return ra.top - rb.top;
+    if (ra.left !== rb.left) return ra.left - rb.left;
+    return byDocumentOrder(a, b);
+  };
 
   if (fadeElements.length) {
     if (prefersReducedMotion || !('IntersectionObserver' in window)) {
@@ -182,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
           entries
             .filter((entry) => entry.isIntersecting)
             .map((entry) => entry.target)
-            .sort(byDocumentOrder)
+            .sort(byReadingOrder)
             .forEach((element) => {
               fadeObserver.unobserve(element);
               const section = element.closest('.fade-section');
