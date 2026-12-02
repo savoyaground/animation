@@ -204,15 +204,28 @@ document.addEventListener('DOMContentLoaded', () => {
     if (prefersReducedMotion || !('IntersectionObserver' in window)) {
       fadeElements.forEach((element) => revealFade(element, 0));
     } else {
+      // A .reveal-up starts fully clipped, which the observer reads as not
+      // visible, so it's watched through its parent instead.
+      const watchTargets = new Map();
+      fadeElements.forEach((element) => {
+        const target = isSequencedReveal(element)
+          ? element.parentElement
+          : element;
+        if (!watchTargets.has(target)) watchTargets.set(target, []);
+        watchTargets.get(target).push(element);
+      });
+
       const fadeObserver = new IntersectionObserver(
         (entries) => {
           const sectionIndex = new Map();
           entries
             .filter((entry) => entry.isIntersecting)
-            .map((entry) => entry.target)
+            .flatMap((entry) => {
+              fadeObserver.unobserve(entry.target);
+              return watchTargets.get(entry.target) || [];
+            })
             .sort(byReadingOrder)
             .forEach((element) => {
-              fadeObserver.unobserve(element);
               const section = element.closest('.fade-section');
               const index = sectionIndex.get(section) || 0;
               sectionIndex.set(section, index + 1);
@@ -228,7 +241,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       );
 
-      fadeElements.forEach((element) => fadeObserver.observe(element));
+      watchTargets.forEach((_, target) => fadeObserver.observe(target));
     }
   }
 
