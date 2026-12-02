@@ -391,8 +391,16 @@
   to { opacity: 1; }
 }
 
+/* The content wrapper right after the hero fades in with the photo,
+   so its edge doesn't sit hard against the hero while the rest of the
+   page arrives. Opacity only, same reasons as above. */
+.v2-hero-parallax + .v2-content-wrapper {
+  animation: v2-hero-img-in 1.2s cubic-bezier(0.22, 0.72, 0.23, 1) 0.15s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .v2-hero-parallax .v2-hero-img {
+  .v2-hero-parallax .v2-hero-img,
+  .v2-hero-parallax + .v2-content-wrapper {
     animation: none;
   }
 }

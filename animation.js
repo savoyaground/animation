@@ -152,6 +152,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Stagger only the elements that enter the viewport together, and cap
   // the delay, so items deep in a long section don't wait seconds to appear.
+  // The stagger restarts for each .fade-section, so a section that enters
+  // in the same batch as the one above it (e.g. the first section under the
+  // hero on load) still reveals its items one by one instead of all at the cap.
   const FADE_STAGGER = 150;
   const FADE_MAX_DELAY = 600;
 
@@ -175,12 +178,16 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       const fadeObserver = new IntersectionObserver(
         (entries) => {
+          const sectionIndex = new Map();
           entries
             .filter((entry) => entry.isIntersecting)
             .map((entry) => entry.target)
             .sort(byDocumentOrder)
-            .forEach((element, index) => {
+            .forEach((element) => {
               fadeObserver.unobserve(element);
+              const section = element.closest('.fade-section');
+              const index = sectionIndex.get(section) || 0;
+              sectionIndex.set(section, index + 1);
               revealFade(
                 element,
                 Math.min(index * FADE_STAGGER, FADE_MAX_DELAY)
