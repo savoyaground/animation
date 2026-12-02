@@ -206,3 +206,169 @@
     opacity: 1 !important;
   }
 }
+
+/* ==================================================
+   Hero AI Glare
+   Turned on per hero by an empty .hero-ai-glare inside the hero
+   background layer (Hero Parallax prop "Toggle: AI Glare").
+   That element draws the light sweep over the photo, and its presence
+   turns on the status-card glow, the status text shimmer and the
+   glint on the highlighted headline word.
+   ================================================== */
+
+@property --ai-glare-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Light sweep across the photo. Sits above the image, below the status card. */
+.hero-ai-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    112deg,
+    transparent 32%,
+    rgba(221, 144, 88, 0.16) 43%,
+    rgba(255, 214, 170, 0.34) 48.5%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 214, 170, 0.34) 51.5%,
+    rgba(221, 144, 88, 0.16) 57%,
+    transparent 68%
+  );
+  background-size: 300% 100%;
+  background-position: 120% 0;
+  animation: ai-glare-sweep 7s cubic-bezier(0.5, 0, 0.25, 1) 1.5s infinite;
+}
+
+/* Glint through the highlighted last word of the headline. */
+.v2-hero-parallax:has(.hero-ai-glare) .highlight-last-word {
+  background-image:
+    linear-gradient(100deg, transparent 40%, rgba(255, 243, 228, 0.95) 50%, transparent 60%),
+    linear-gradient(90deg, #c56129 0%, #f5ad59 98.47%);
+  background-size: 300% 100%, 100% 100%;
+  background-position: 100% 0, 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ai-glare-glint 7s cubic-bezier(0.5, 0, 0.25, 1) 2.1s infinite;
+}
+
+/* Status card: light running around the edge... */
+.v2-hero-bg:has(> .hero-ai-glare) .hero-status-card::before,
+.v2-hero-bg:has(> .hero-ai-glare) .hero-parallax-status::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--ai-glare-angle),
+    transparent 0deg,
+    transparent 200deg,
+    #f4c79a 250deg,
+    #dd9058 290deg,
+    #c56129 320deg,
+    transparent 360deg
+  );
+}
+
+.v2-hero-bg:has(> .hero-ai-glare) .hero-status-card::before {
+  inset: -2px;
+  z-index: 2;
+  padding: 2px;
+  border-radius: inherit;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: ai-glare-spin 3.6s linear infinite;
+}
+
+/* ...and a soft halo behind it. Floats with the card (same motion as hsFloat). */
+.v2-hero-bg:has(> .hero-ai-glare) .hero-parallax-status::before {
+  inset: -8px;
+  z-index: 0;
+  border-radius: 24px;
+  filter: blur(22px);
+  opacity: 0;
+  transition: opacity 800ms ease 600ms;
+  animation:
+    ai-glare-spin 3.6s linear infinite,
+    ai-glare-float 6s ease-in-out 2s infinite;
+}
+
+.v2-hero-bg:has(> .hero-ai-glare) .hero-parallax-status:has(.fade-in-active)::before {
+  opacity: 0.9;
+}
+
+/* Status text shimmer. A light band blended over the text, so it works
+   with the per-character .character-fade spans. */
+.v2-hero-bg:has(> .hero-ai-glare) .hero-status-value {
+  position: relative;
+}
+
+.v2-hero-bg:has(> .hero-ai-glare) .hero-status-value::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 38%,
+    #c56129 46%,
+    #f4c79a 50%,
+    #c56129 54%,
+    transparent 62%,
+    transparent 100%
+  );
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  animation: ai-glare-text 2.6s linear 2.2s infinite;
+}
+
+.v2-hero-bg:has(> .hero-ai-glare) .hero-status-row ~ .hero-status-row .hero-status-value::after {
+  animation-delay: 2.55s;
+}
+
+@keyframes ai-glare-sweep {
+  0% { background-position: 120% 0; }
+  38%, 100% { background-position: -20% 0; }
+}
+
+@keyframes ai-glare-glint {
+  0% { background-position: 100% 0, 0 0; }
+  22%, 100% { background-position: 0% 0, 0 0; }
+}
+
+@keyframes ai-glare-spin {
+  to { --ai-glare-angle: 360deg; }
+}
+
+@keyframes ai-glare-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes ai-glare-text {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ai-glare {
+    display: none;
+  }
+
+  .v2-hero-parallax:has(.hero-ai-glare) .highlight-last-word,
+  .v2-hero-bg:has(> .hero-ai-glare) .hero-status-card::before,
+  .v2-hero-bg:has(> .hero-ai-glare) .hero-parallax-status::before,
+  .v2-hero-bg:has(> .hero-ai-glare) .hero-status-value::after {
+    animation: none;
+  }
+
+  .v2-hero-bg:has(> .hero-ai-glare) .hero-status-value::after {
+    display: none;
+  }
+}
