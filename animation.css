@@ -475,3 +475,112 @@
     transition: none;
   }
 }
+
+/* ==================================================
+   Quote Halo
+   Same comet ring and halo as the black button on light
+   (.btn-dark.is-light in core/buttons.css): same layers,
+   gradients, halo size and blur, at the is-light strengths
+   (ring .85, halo .15). Always on, one slow lap.
+   Fades in after the quote words (quote-card-active is
+   added by animation.js).
+   ================================================== */
+
+@property --quote-halo-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:is(.quote-card, :has(> .quote-text)) {
+  --quote-halo-speed: 10s;       /* one lap */
+  --quote-radius: 24px;          /* card corner, rounds the halo */
+  --quote-fill: #141313;         /* card fill (Background Dark) */
+  --head-width: 3px;             /* same as the buttons */
+  --tail-width: 1px;
+  --ring-rest: .85;              /* btn-dark */
+  --halo-rest: .15;              /* btn-dark.is-light */
+  position: relative;
+  isolation: isolate;
+}
+
+/* Comet ring: head (full thickness), cover (repeats the fill so the
+   tail only shows in the thin outer line), tail (thin outer line) */
+:is(.quote-card, :has(> .quote-text))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: var(--tail-width) solid transparent;
+  padding: calc(var(--head-width) - var(--tail-width));
+  border-radius: inherit;
+  background:
+    conic-gradient(
+      from var(--quote-halo-angle),
+      rgba(197, 97, 41, 0) 0%,
+      rgba(197, 97, 41, 0) 80%,
+      #C56129 90%,
+      #F5AD59 97%,
+      rgba(245, 173, 89, 0) 98.5%
+    ) border-box,
+    linear-gradient(var(--quote-fill), var(--quote-fill)) padding-box,
+    conic-gradient(
+      from var(--quote-halo-angle),
+      rgba(197, 97, 41, 0) 0%,
+      rgba(197, 97, 41, 0) 27%,
+      rgba(197, 97, 41, 0.35) 32%,
+      #C56129 48%,
+      #DD9058 75%,
+      #F5AD59 97%,
+      rgba(245, 173, 89, 0) 98.5%
+    ) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease 1.4s;
+  animation: quote-halo-spin var(--quote-halo-speed) linear infinite;
+}
+
+/* Halo that rides with the head, drawn outside the card only */
+:is(.quote-card, :has(> .quote-text))::after {
+  content: "";
+  position: absolute;
+  inset: -20px;
+  z-index: 1;
+  padding: 20px;
+  border-radius: calc(var(--quote-radius) + 20px);
+  background: conic-gradient(
+    from var(--quote-halo-angle),
+    rgba(197, 97, 41, 0) 0%,
+    rgba(197, 97, 41, 0) 70%,
+    rgba(197, 97, 41, 0.5) 88%,
+    #F5AD59 97%,
+    rgba(245, 173, 89, 0) 99%
+  ) content-box;
+  filter: blur(8px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease 1.4s;
+  animation: quote-halo-spin var(--quote-halo-speed) linear infinite;
+}
+
+:is(.quote-card, :has(> .quote-text)).quote-card-active::before { opacity: var(--ring-rest); }
+:is(.quote-card, :has(> .quote-text)).quote-card-active::after { opacity: var(--halo-rest); }
+
+@keyframes quote-halo-spin {
+  to { --quote-halo-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.quote-card, :has(> .quote-text))::before,
+  :is(.quote-card, :has(> .quote-text))::after {
+    animation: none;
+  }
+}
