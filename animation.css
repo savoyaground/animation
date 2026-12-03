@@ -404,3 +404,65 @@
     animation: none;
   }
 }
+
+/* ==================================================
+   Word Fade (pairs with animation.js)
+   Hero titles (.heading-1-v2) and the quote card fade in
+   word by word. Opacity only: nothing slides up.
+   Tune the feel with the three variables below.
+   ================================================== */
+
+:root {
+  --word-fade-duration: 700ms;
+  --word-fade-stagger: 45ms;
+  --word-fade-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* Once the words are split, the heading itself stays put and
+   visible; the words carry the fade instead. Overrides the
+   .fade-in slide-up. */
+.fade-section .fade-in.word-fade-host,
+.heading-1-v2.word-fade-host {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.word-fade-host .word-fade-item {
+  opacity: 0;
+  transition: opacity var(--word-fade-duration) var(--word-fade-ease);
+  transition-delay: calc(
+    var(--fade-delay, 0ms) + var(--word-index, 0) * var(--word-fade-stagger)
+  );
+}
+
+.word-fade-host.word-fade-play .word-fade-item {
+  opacity: 1;
+}
+
+/* ==================================================
+   Quote Card
+   Classes: .quote-card (the dark card)
+            .quote-card-text (the quote)
+            .quote-card-cite (name and title)
+   The card fades in, then the quote words, then the attribution.
+   Layout and colors are set in Webflow; this file only animates.
+   ================================================== */
+
+.quote-card {
+  --fade-delay: 600ms; /* words start after the card is mostly in */
+  opacity: 0;
+  transition: opacity var(--word-fade-duration) var(--word-fade-ease) 150ms;
+}
+
+.quote-card.quote-card-active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-fade-host .word-fade-item,
+  .quote-card {
+    opacity: 1;
+    transition: none;
+  }
+}

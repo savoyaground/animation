@@ -179,6 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const revealFade = (element, delay) => {
     element.style.transitionDelay = `${delay}ms`;
+    element.style.setProperty('--fade-delay', `${delay}ms`);
     element.dataset.animationDelay = String(delay);
     if (element.classList.contains('fade-in')) {
       element.classList.add('fade-in-active');
@@ -335,6 +336,184 @@ document.addEventListener('DOMContentLoaded', () => {
       threshold: 0.05,
       rootMargin: '0px 0px 100px 0px'
     }
+  );
+
+  /* ==================================================
+     Word Fade
+
+     Hero titles (.heading-1-v2) and the quote card (.quote-card)
+     fade in word by word. Opacity only: nothing slides.
+
+     Each word is wrapped in a .word-fade-item span and numbered
+     (--word-index) so the CSS can stagger it. Real spaces are kept,
+     so the heading text reads exactly the same to search engines
+     and screen readers. A child element such as the gold
+     .highlight-last-word fades as one piece, so its gradient and
+     glint stay intact.
+
+     core.js adds .highlight-last-word later (on Webflow ready) by
+     replacing the heading's text. A MutationObserver spots that
+     and splits the words again, so the two never fight.
+     ================================================== */
+
+  const WORD_FADE_GAP = 3; // extra steps between the quote and its attribution
+
+  const isWordFadeSplit = (element) =>
+    element.querySelector(':scope > .word-fade-item') !== null;
+
+  const splitWords = (element, startIndex) => {
+    let index = startIndex;
+    const fragment = document.createDocumentFragment();
+
+    Array.from(element.childNodes).forEach((node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        node.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) {
+            fragment.appendChild(document.createTextNode(part));
+            return;
+          }
+          const word = document.createElement('span');
+          word.className = 'word-fade-item';
+          word.style.setProperty('--word-index', String(index));
+          word.textContent = part;
+          fragment.appendChild(word);
+          index += 1;
+        });
+        return;
+      }
+
+      if (node.nodeType === Node.ELEMENT_NODE && node.tagName !== 'BR') {
+        node.classList.add('word-fade-item');
+        node.style.setProperty('--word-index', String(index));
+        index += 1;
+      }
+
+      fragment.appendChild(node);
+    });
+
+    element.replaceChildren(fragment);
+    return index;
+  };
+
+  // host: the element whose visibility starts the fade.
+  // targets: the text elements inside it, split in order.
+  // isReady: returns true once the host has been revealed.
+  const setupWordFade = (host, targets, isReady) => {
+    const split = () => {
+      let index = 0;
+      targets.forEach((target, i) => {
+        if (i > 0) index += WORD_FADE_GAP;
+        index = splitWords(target, index);
+      });
+      host.classList.add('word-fade-host');
+    };
+
+    const play = () => {
+      if (!isReady() || host.classList.contains('word-fade-play')) return;
+      // Two frames so the hidden words render before they fade in.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => host.classList.add('word-fade-play'))
+      );
+    };
+
+    split();
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      const textReplaced = mutations.some(
+        (mutation) =>
+          mutation.type === 'childList' &&
+          targets.includes(mutation.target) &&
+          !isWordFadeSplit(mutation.target)
+      );
+
+      if (textReplaced) {
+        host.classList.remove('word-fade-play');
+        split();
+      }
+
+      play();
+    });
+
+    // One observe() call per element: a second call on the same
+    // element would replace the first one's options.
+    targets
+      .filter((target) => target !== host)
+      .forEach((target) =>
+        mutationObserver.observe(target, { childList: true })
+      );
+    mutationObserver.observe(host, {
+      childList: targets.includes(host),
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
+    host.wordFadePlay = play;
+    play();
+  };
+
+  // Hero titles
+  const HIGHLIGHT_WAIT = 1500; // ms; most a heading waits for core.js's gold word
+
+  document.querySelectorAll('.heading-1-v2').forEach((heading) => {
+    if (heading.closest('.character-fade, .quote-card')) return;
+
+    // A heading that core.js will give a gold last word waits for it,
+    // so the fade doesn't restart partway through. If core.js never
+    // runs, the fade starts anyway after HIGHLIGHT_WAIT.
+    let highlightWaitOver = !heading.matches(
+      '[data-highlight-last-word], [data-highlight-word]'
+    );
+    const highlightReady = () =>
+      highlightWaitOver ||
+      heading.querySelector('.highlight-last-word') !== null;
+
+    if (!highlightWaitOver) {
+      window.setTimeout(() => {
+        highlightWaitOver = true;
+        if (heading.wordFadePlay) heading.wordFadePlay();
+      }, HIGHLIGHT_WAIT);
+    }
+
+    // In the fade sequence: start when the sequence reveals it.
+    if (heading.matches('.fade-section .fade-in')) {
+      setupWordFade(heading, [heading], () =>
+        heading.classList.contains('fade-in-active') && highlightReady()
+      );
+      return;
+    }
+
+    // Anywhere else: start when it scrolls into view.
+    setupWordFade(heading, [heading], () =>
+      heading.dataset.wordFadeSeen === 'true' && highlightReady()
+    );
+    observeOnce(
+      [heading],
+      (element) => {
+        element.dataset.wordFadeSeen = 'true';
+        element.wordFadePlay();
+      },
+      { threshold: 0.05, rootMargin: '0px 0px 100px 0px' }
+    );
+  });
+
+  // Quote card: the card fades in, then the quote and attribution words
+  const quoteCards = Array.from(document.querySelectorAll('.quote-card'));
+
+  quoteCards.forEach((card) => {
+    const targets = Array.from(
+      card.querySelectorAll('.quote-card-text, .quote-card-cite')
+    );
+    if (!targets.length) return;
+    setupWordFade(card, targets, () =>
+      card.classList.contains('quote-card-active')
+    );
+  });
+
+  observeOnce(
+    quoteCards,
+    (card) => card.classList.add('quote-card-active'),
+    { threshold: 0.25 }
   );
 
   /* ==================================================
