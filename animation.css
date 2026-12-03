@@ -2,20 +2,17 @@
    Fade In
    ================================================== */
 
-/* Initial hidden state for every fade-in element. */
+/* Initial hidden state for every fade-in element.
+   Opacity only: elements fade in place, nothing slides up. */
 .fade-section .fade-in {
   opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 0.6s ease,
-    transform 0.6s ease;
-  will-change: opacity, transform;
+  transition: opacity 1s cubic-bezier(0.25, 0.1, 0.25, 1);
+  will-change: opacity;
 }
 
 /* Added by JavaScript when the section enters the viewport. */
 .fade-section .fade-in.fade-in-active {
   opacity: 1;
-  transform: translateY(0);
 }
 
 /* ==================================================
