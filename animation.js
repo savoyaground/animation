@@ -179,7 +179,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const revealFade = (element, delay) => {
     element.style.transitionDelay = `${delay}ms`;
-    element.style.setProperty('--fade-delay', `${delay}ms`);
+    // Quote text takes its word timing from its card, not the sequence.
+    if (!element.classList.contains('word-fade-target')) {
+      element.style.setProperty('--fade-delay', `${delay}ms`);
+    }
     element.dataset.animationDelay = String(delay);
     if (element.classList.contains('fade-in')) {
       element.classList.add('fade-in-active');
@@ -497,13 +500,23 @@ document.addEventListener('DOMContentLoaded', () => {
     );
   });
 
-  // Quote card: the card fades in, then the quote and attribution words
-  const quoteCards = Array.from(document.querySelectorAll('.quote-card'));
+  // Quote card: the card fades in, then the quote and attribution words.
+  // Works with .quote-card, and with any card that holds a .quote-text
+  // (the Webflow build: .quote-text + .quote-attribution in a dark card).
+  const QUOTE_TEXT = '.quote-card-text, .quote-card-cite, .quote-text, .quote-attribution';
+
+  const quoteCards = Array.from(
+    new Set([
+      ...document.querySelectorAll('.quote-card'),
+      ...Array.from(document.querySelectorAll('.quote-text')).map(
+        (text) => text.parentElement
+      )
+    ])
+  );
 
   quoteCards.forEach((card) => {
-    const targets = Array.from(
-      card.querySelectorAll('.quote-card-text, .quote-card-cite')
-    );
+    const targets = Array.from(card.querySelectorAll(QUOTE_TEXT));
+    targets.forEach((target) => target.classList.add('word-fade-target'));
     if (!targets.length) return;
     setupWordFade(card, targets, () =>
       card.classList.contains('quote-card-active')

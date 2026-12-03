@@ -418,11 +418,13 @@
   --word-fade-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-/* Once the words are split, the heading itself stays put and
-   visible; the words carry the fade instead. Overrides the
-   .fade-in slide-up. */
+/* Once the words are split, the heading (or quote text) itself
+   stays put and visible; the words carry the fade instead.
+   Overrides the .fade-in slide-up. */
 .fade-section .fade-in.word-fade-host,
-.heading-1-v2.word-fade-host {
+.heading-1-v2.word-fade-host,
+.fade-section .fade-in.word-fade-target,
+.word-fade-target {
   opacity: 1;
   transform: none;
   transition: none;
@@ -445,23 +447,29 @@
    Classes: .quote-card (the dark card)
             .quote-card-text (the quote)
             .quote-card-cite (name and title)
+   Also works with the Webflow build: .quote-text and
+   .quote-attribution inside a card. The card is the .quote-text's
+   parent, found here with :has() so it starts hidden before JS runs.
    The card fades in, then the quote words, then the attribution.
    Layout and colors are set in Webflow; this file only animates.
    ================================================== */
 
-.quote-card {
+.quote-card,
+:has(> .quote-text) {
   --fade-delay: 600ms; /* words start after the card is mostly in */
   opacity: 0;
   transition: opacity var(--word-fade-duration) var(--word-fade-ease) 150ms;
 }
 
-.quote-card.quote-card-active {
+.quote-card.quote-card-active,
+:has(> .quote-text).quote-card-active {
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .word-fade-host .word-fade-item,
-  .quote-card {
+  .quote-card,
+  :has(> .quote-text) {
     opacity: 1;
     transition: none;
   }
